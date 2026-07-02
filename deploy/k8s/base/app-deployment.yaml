@@ -1,0 +1,89 @@
+# The URL-shortener Deployment — the star of the zero-downtime / rollback demo.
+#
+# Two properties make the demo work:
+#   1. strategy.rollingUpdate.maxUnavailable: 0 — never drop below the desired
+#      replica count during a rollout, so a healthy old version keeps serving
+#      100% of traffic until a new pod is Ready. This is what guarantees zero
+#      downtime (and what makes a bad version simply *stall* instead of taking
+#      the service down).
+#   2. readinessProbe on /readyz — a new pod only joins the Service once both
+#      Postgres and Redis are reachable. The intentionally-bad version
+#      (READY_OVERRIDE=fail) makes /readyz return 503 forever, so its pod never
+#      becomes Ready, the rollout never completes, and `kubectl rollout status`
+#      exits non-zero — the signal the automatic rollback (Phase 4) trips on.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: url-shortener
+  labels:
+    app: url-shortener
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: url-shortener
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # never let ready replicas dip below `replicas`
+      maxSurge: 1 # bring one new pod up before retiring an old one
+  template:
+    metadata:
+      labels:
+        app: url-shortener
+    spec:
+      # Give in-flight requests time to drain on SIGTERM. The app closes its
+      # HTTP server gracefully; this ceiling is the hard backstop.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app
+          # Placeholder tag; deploy.sh pins the real image with `kubectl set
+          # image`. Locally the image is `kind load`ed, so pull IfNotPresent.
+          image: cicd-rollback-demo:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: app-config
+          env:
+            # Bad-version switch. Base = off; the `bad` overlay patches this to
+            # "fail" so /readyz returns 503 and the rollout stalls.
+            - name: READY_OVERRIDE
+              value: ""
+          # Liveness: /healthz is always 200 while the process runs. A bad
+          # (not-ready) pod must stay ALIVE — killing it would churn pods and
+          # muddy the rollback signal — so liveness only catches a hung process.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          # Readiness: gates Service membership on Postgres + Redis being up.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+            successThreshold: 1
+          lifecycle:
+            preStop:
+              # Bridge the gap between endpoint de-registration and process
+              # exit: keep serving briefly so no request lands on a pod already
+              # removed from the Service's endpoints.
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

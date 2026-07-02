@@ -1,0 +1,26 @@
+# "bad" overlay — the intentionally-broken version used by the rollback demo
+# (Phase 4). It is the SAME image as good; only READY_OVERRIDE=fail differs, so
+# /readyz returns 503, the new pod never becomes Ready, and the rollout stalls
+# (maxUnavailable: 0 keeps the good pods serving) → detected → auto-rollback.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  # Strategic-merge: match the container and env var by name (not by position)
+  # so the patch stays correct if the base env list ever grows.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: url-shortener
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: READY_OVERRIDE
+                    value: "fail"
