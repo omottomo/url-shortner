@@ -18,8 +18,8 @@ numbers are measured by this toy project itself.
 |---|---|---|
 | 0 | Repo, local datastores, env contract | ✅ done |
 | 1 | Demo app (URL shortener) + Swagger/OpenAPI | ✅ done |
-| 2 | CI: build / test / image (GitHub Actions, GHCR) | ⏳ next |
-| 3 | CD: zero-downtime deploy on kind | ⏳ |
+| 2 | CI: build / test / image (GitHub Actions, GHCR) | ✅ done |
+| 3 | CD: zero-downtime deploy on kind | ⏳ next |
 | 4 | Automatic rollback + CI integration test | ⏳ |
 | 5–6 | Monitoring, metrics, README numbers + demo GIF | ⏳ |
 
