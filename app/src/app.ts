@@ -4,6 +4,7 @@ import express, {
   type Request,
   type Response,
 } from "express";
+import path from "node:path";
 import swaggerUi from "swagger-ui-express";
 import { describeError, logger } from "./logger";
 import { metricsMiddleware } from "./metrics";
@@ -43,10 +44,14 @@ export function createApp(): Application {
   app.use(express.json({ limit: "16kb" }));
   app.use(metricsMiddleware);
 
-  // Service root → point humans at the API docs.
+  // Web UI. index.html is served by an explicit route (not express.static) so
+  // the Prometheus route label stays a bounded "/" instead of "unmatched".
+  // __dirname is dist/ after tsc (or src/ under tsx) — public/ sits beside it.
+  const publicDir = path.join(__dirname, "..", "public");
   app.get("/", (_req: Request, res: Response) => {
-    res.json({ service: "url-shortener", docs: "/docs" });
+    res.sendFile(path.join(publicDir, "index.html"));
   });
+  app.use(express.static(publicDir, { index: false }));
 
   // Observability + API docs (all specific paths, registered before /:code).
   app.use(healthRouter); // /healthz, /readyz, /version
