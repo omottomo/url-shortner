@@ -33,6 +33,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/openapi.json ./openapi.json
 
+# Static web UI, served from the service root.
+COPY public ./public
+
 # BUILD_SHA flows ARG -> ENV so GET /version reports the image identity.
 ARG BUILD_SHA=dev
 ENV BUILD_SHA=$BUILD_SHA

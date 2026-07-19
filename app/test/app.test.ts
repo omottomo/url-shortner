@@ -19,10 +19,18 @@ import { createApp } from "../src/app";
 const app = createApp();
 
 describe("service metadata, metrics and docs", () => {
-  it("GET / points at the docs", async () => {
+  it("GET / serves the web UI", async () => {
     const res = await request(app).get("/");
     expect(res.status).toBe(200);
-    expect(res.body.docs).toBe("/docs");
+    expect(res.headers["content-type"]).toContain("text/html");
+    expect(res.text).toContain("shorten-form");
+  });
+
+  it("serves the UI assets", async () => {
+    const js = await request(app).get("/app.js");
+    expect(js.status).toBe(200);
+    const css = await request(app).get("/style.css");
+    expect(css.status).toBe(200);
   });
 
   it("GET /metrics exposes Prometheus metrics with a bounded route label", async () => {
