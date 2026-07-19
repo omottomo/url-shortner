@@ -157,6 +157,15 @@ button:focus-visible,
 
 #short-url:hover { text-decoration: underline; }
 
+/* `#error`/`#result` set `display: flex` above for their visible layout, but
+   an author `display` declaration beats the user-agent's `[hidden] { display:
+   none }` rule regardless of specificity order. Without this, both panels
+   render (empty) on page load despite the `hidden` attribute. */
+#error[hidden],
+#result[hidden] {
+  display: none;
+}
+
 #copy-btn {
   flex-shrink: 0;
   padding: 0.4rem 0.85rem;

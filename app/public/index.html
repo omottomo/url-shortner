@@ -17,8 +17,8 @@
              required autocomplete="off" spellcheck="false" autofocus>
       <button type="submit">Shorten</button>
     </form>
-    <p id="error" hidden></p>
-    <div id="result" hidden>
+    <p id="error" role="alert" hidden></p>
+    <div id="result" role="status" aria-live="polite" hidden>
       <a id="short-url" href="" target="_blank" rel="noopener"></a>
       <button id="copy-btn" type="button">Copy</button>
     </div>

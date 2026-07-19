@@ -35,8 +35,12 @@ form.addEventListener("submit", async (event) => {
 });
 
 copyBtn.addEventListener("click", async () => {
-  await navigator.clipboard.writeText(shortUrl.href);
-  copyBtn.textContent = "Copied";
+  try {
+    await navigator.clipboard.writeText(shortUrl.href);
+    copyBtn.textContent = "Copied";
+  } catch {
+    copyBtn.textContent = "Copy failed";
+  }
   setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
 });
 
