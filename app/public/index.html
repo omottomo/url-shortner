@@ -3,9 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>url-shortener</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <h1>url-shortener</h1>
+  <main>
+    <h1>url-shortener</h1>
+    <p class="tagline">Paste a long URL. Get a short one.</p>
+    <form id="shorten-form">
+      <label for="url-input" class="sr-only">URL to shorten</label>
+      <input id="url-input" type="url" name="url" placeholder="https://example.com/very/long/path"
+             required autocomplete="off" spellcheck="false" autofocus>
+      <button type="submit">Shorten</button>
+    </form>
+    <p id="error" hidden></p>
+    <div id="result" hidden>
+      <a id="short-url" href="" target="_blank" rel="noopener"></a>
+      <button id="copy-btn" type="button">Copy</button>
+    </div>
+  </main>
+  <script src="/app.js"></script>
 </body>
 </html>

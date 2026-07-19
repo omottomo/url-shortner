@@ -23,7 +23,14 @@ describe("service metadata, metrics and docs", () => {
     const res = await request(app).get("/");
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toContain("text/html");
-    expect(res.text).toContain("url-shortener");
+    expect(res.text).toContain("shorten-form");
+  });
+
+  it("serves the UI assets", async () => {
+    const js = await request(app).get("/app.js");
+    expect(js.status).toBe(200);
+    const css = await request(app).get("/style.css");
+    expect(css.status).toBe(200);
   });
 
   it("GET /metrics exposes Prometheus metrics with a bounded route label", async () => {
