@@ -1,0 +1,17 @@
+# Stable in-cluster address for the app. The Service only ever routes to Ready
+# pods, so during a rollout traffic flows exclusively to healthy replicas.
+# Local verification / k6 reach it via `kubectl port-forward svc/url-shortener`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: url-shortener
+  labels:
+    app: url-shortener
+spec:
+  type: ClusterIP
+  selector:
+    app: url-shortener
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

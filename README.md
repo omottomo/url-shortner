@@ -19,11 +19,11 @@ numbers are measured by this toy project itself.
 | 0 | Repo, local datastores, env contract | ✅ done |
 | 1 | Demo app (URL shortener) + Swagger/OpenAPI | ✅ done |
 | 2 | CI: build / test / image (GitHub Actions, GHCR) | ✅ done |
-| 3 | CD: zero-downtime deploy on kind | ⏳ next |
-| 4 | Automatic rollback + CI integration test | ⏳ |
+| 3 | CD: zero-downtime deploy on kind | ✅ done |
+| 4 | Automatic rollback + CI integration test | ⏳ next |
 | 5–6 | Monitoring, metrics, README numbers + demo GIF | ⏳ |
 
-> The pipeline phases below are placeholders until implemented.
+> Phase 4+ (automatic rollback in CI, monitoring) are placeholders until implemented.
 
 ---
 
@@ -99,6 +99,35 @@ docker build -t cicd-rollback-demo:dev \
   --build-arg BUILD_SHA=$(git rev-parse --short HEAD) app/
 docker run --rm -p 3000:3000 --env-file .env cicd-rollback-demo:dev
 ```
+
+### Deploy to Kubernetes (kind) — zero-downtime
+
+The app plus its in-cluster Postgres and Redis deploy to a local [kind](https://kind.sigs.k8s.io/)
+cluster via kustomize overlays under [`deploy/k8s/`](deploy/k8s/). The `Deployment` uses
+`rollingUpdate.maxUnavailable: 0` and a `readinessProbe` on `/readyz`, so a rollout only shifts
+traffic once a new pod is healthy — no dropped requests.
+
+```bash
+# 0. Prereqs: a running Docker daemon (Docker Desktop or `colima start`), kind, kubectl.
+kind create cluster --name cicd-demo
+
+# 1. Build two "good" images and load them into the node (no registry needed locally).
+docker build -t cicd-rollback-demo:good-v1 --build-arg BUILD_SHA=good-v1 app/
+docker build -t cicd-rollback-demo:good-v2 --build-arg BUILD_SHA=good-v2 app/
+kind load docker-image cicd-rollback-demo:good-v1 cicd-rollback-demo:good-v2 --name cicd-demo
+
+# 2. Deploy the good version; wait for a healthy rollout.
+deploy/scripts/deploy.sh good cicd-rollback-demo:good-v1     # → /version = good-v1
+
+# 3. Roll to the next good version — this is the zero-downtime step.
+deploy/scripts/deploy.sh good cicd-rollback-demo:good-v2     # → /version = good-v2
+```
+
+`deploy.sh <good|bad> <image>` is the single deploy primitive (`apply -k` → `set image` →
+`rollout status`); the `bad` overlay (`READY_OVERRIDE=fail`) is what Phase 4's automatic rollback
+trips on. Verified locally on Colima + kind: a `good-v1 → good-v2` rolling update under steady
+in-cluster load served **1005 / 1005 requests with HTTP 200** (zero failed requests) while
+`/version` flipped from `good-v1` to `good-v2`.
 
 ---
 

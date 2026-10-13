@@ -1,0 +1,19 @@
+# Base overlay: the full app + its in-cluster datastores. The good/bad overlays
+# layer on top of this (see ../overlays). Apply an overlay, never the base
+# directly, so the good/bad distinction is always explicit.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Tag every object as part of this demo, but keep it OUT of the (immutable) pod
+# selectors — includeSelectors: false — so the selector stays `app: <name>`.
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: cicd-rollback-demo
+    includeSelectors: false
+
+resources:
+  - app-config.yaml
+  - app-deployment.yaml
+  - app-service.yaml
+  - postgres.yaml
+  - redis.yaml

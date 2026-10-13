@@ -1,0 +1,8 @@
+# "good" overlay — the healthy version. Identical to base (READY_OVERRIDE off),
+# named explicitly so deploy.sh always targets an overlay and the good/bad pair
+# is symmetric.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
